@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Pedidos Profissional</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { background: #f8fafc; color: #1e293b; font-family: 'Inter', sans-serif; transition: 0.3s; }
+        .card { background: white; border-radius: 20px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; }
+        .active-tab { border-bottom: 4px solid #059669; color: #059669; font-weight: 900; }
+        @media print {
+            body * { visibility: hidden; }
+            #print-area, #print-area * { visibility: visible; }
+            #print-area { position: absolute; left: 0; top: 0; width: 100%; color: black !important; }
+        }
+        .blocked-overlay { backdrop-filter: blur(8px); background: rgba(255,255,255,0.85); }
+        .btn-suporte-flutuante { position: fixed; bottom: 180px; right: 20px; z-index: 45; }
+    </style>
+</head>
+<body class="pb-64">
+
+    <a href="https://wa.me/5591986030228" target="_blank" class="btn-suporte-flutuante bg-white text-emerald-600 w-12 h-12 rounded-full shadow-2xl flex items-center justify-center border border-emerald-100 hover:scale-110 transition-transform">
+        <i class="fas fa-headset text-xl"></i>
+    </a>
+
+    <div id="block-screen" class="hidden fixed inset-0 z-[200] blocked-overlay flex items-center justify-center p-6 text-center">
+        <div class="card p-8 max-w-sm border-red-200 border-2">
+            <div class="w-24 h-24 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-6 text-4xl shadow-inner">
+                <i class="fas fa-lock"></i>
+            </div>
+            <h2 class="text-2xl font-black text-slate-800 mb-2 uppercase">Acesso Suspenso</h2>
+            <p class="text-slate-600 text-sm mb-8 leading-relaxed">Esta lanchonete está temporariamente inativa. Para reativar, entre em contato imediatamente com nossa central.</p>
+            <a href="https://wa.me/5591986030228" class="block w-full bg-emerald-600 text-white p-5 rounded-2xl font-black text-lg shadow-lg hover:bg-emerald-700 mb-4 transition">
+                <i class="fab fa-whatsapp mr-2"></i> REATIVAR AGORA
+            </a>
+            <button onclick="unlockPrompt()" class="text-[11px] text-slate-400 font-bold uppercase tracking-widest hover:text-slate-800 transition">Painel Master</button>
+        </div>
+    </div>
+
+    <div class="fixed top-4 right-4 z-50">
+        <button onclick="toggleAdmin()" class="bg-slate-800 text-white w-10 h-10 rounded-xl opacity-20 hover:opacity-100 transition-all flex items-center justify-center shadow-lg">
+            <i class="fas fa-cog"></i>
+        </button>
+    </div>
+
+    <div id="admin-panel" class="hidden fixed inset-0 z-[100] bg-slate-900/95 p-4 overflow-y-auto">
+        <div class="max-w-md mx-auto bg-white p-8 rounded-[2.5rem] shadow-2xl my-8">
+            <div class="flex justify-between items-center mb-8">
+                <div>
+                    <h2 class="text-2xl font-black text-slate-800">GESTÃO</h2>
+                    <p class="text-[10px] text-emerald-600 font-bold tracking-widest">SUPORTE: 91 98603-0228</p>
+                </div>
+                <button onclick="toggleAdmin()" class="text-slate-300 hover:text-red-500 text-3xl">&times;</button>
+            </div>
+
+            <div class="space-y-6">
+                <div class="space-y-3">
+                    <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Dados do Restaurante</label>
+                    <input type="text" id="loja-nome-input" placeholder="Nome Comercial" class="w-full border p-4 rounded-2xl bg-slate-50 outline-none">
+                    <input type="tel" id="loja-tel-input" placeholder="WhatsApp da Loja (55...)" class="w-full border p-4 rounded-2xl bg-slate-50 outline-none">
+                </div>
+
+                <hr>
+
+                <div class="space-y-3">
+                    <label class="text-[10px] font-black text-emerald-600 uppercase tracking-widest italic">Novo Produto</label>
+                    <input type="text" id="p-name" placeholder="Ex: X-Bacon Supremo" class="w-full border p-4 rounded-2xl bg-slate-50 outline-none">
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="number" id="p-price" placeholder="Preço" class="w-full border p-4 rounded-2xl bg-slate-50 outline-none">
+                        <select id="p-cat" class="w-full border p-4 rounded-2xl bg-slate-50 outline-none font-bold">
+                            <option value="lanches">Lanches</option>
+                            <option value="bebidas">Bebidas</option>
+                        </select>
+                    </div>
+                    <button onclick="saveProduct()" class="w-full bg-emerald-600 text-white p-4 rounded-2xl font-black shadow-lg">ADICIONAR</button>
+                </div>
+
+                <div class="bg-red-50 p-4 rounded-2xl border border-red-100 flex justify-between items-center">
+                    <span class="text-[10px] font-bold text-red-600 uppercase">Suspender Licença</span>
+                    <button onclick="lockSystem()" class="bg-red-600 text-white px-4 py-2 rounded-xl text-xs font-black uppercase">Bloquear</button>
+                </div>
+
+                <div class="pt-4">
+                    <button onclick="logoutAdmin()" class="w-full bg-slate-900 text-white p-5 rounded-2xl font-black mb-4">SALVAR E SAIR</button>
+                    <div class="text-center p-4 bg-slate-50 rounded-2xl">
+                        <p class="text-[10px] font-bold text-slate-400 mb-1">DIFICULDADES NO APP?</p>
+                        <a href="https://wa.me/5591986030228" class="text-xs font-black text-emerald-600 underline">CHAMAR SUPORTE AGORA</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-lg mx-auto p-4">
+        <header class="text-center py-10">
+            <h1 id="main-title" class="text-4xl font-black text-emerald-600 italic tracking-tighter uppercase mb-2">CARREGANDO...</h1>
+            <div id="display-date" class="text-[11px] text-slate-400 font-black tracking-widest uppercase"></div>
+        </header>
+
+        <div class="flex justify-around mb-8 border-b-2 border-slate-100">
+            <button id="tab-l" onclick="changeTab('lanches')" class="flex-1 pb-4 active-tab transition-all">LANCHES</button>
+            <button id="tab-b" onclick="changeTab('bebidas')" class="flex-1 pb-4 text-slate-400 font-bold transition-all uppercase">Bebidas</button>
+        </div>
+
+        <div id="menu-list" class="grid gap-4 mb-12"></div>
+
+        <div class="card p-6 space-y-4 mb-10">
+            <h3 class="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                <i class="fas fa-map-marker-alt text-emerald-600"></i> Local de Entrega
+            </h3>
+            <input type="text" id="client-name" placeholder="Seu nome completo" class="w-full border p-4 rounded-2xl bg-slate-50 outline-none font-bold">
+            <div class="grid grid-cols-2 gap-2">
+                <select id="delivery-type" onchange="updateUI()" class="w-full border p-4 rounded-2xl bg-white font-black text-xs text-slate-700">
+                    <option value="entrega">🚚 DELIVERY</option>
+                    <option value="retirada">🏪 RETIRADA</option>
+                </select>
+                <select id="client-pay" class="w-full border p-4 rounded-2xl bg-white font-black text-xs text-slate-700">
+                    <option value="Pix">💳 PIX</option>
+                    <option value="Cartão">💳 CARTÃO</option>
+                    <option value="Dinheiro">💵 DINHEIRO</option>
+                </select>
+            </div>
+            <input type="text" id="client-addr" placeholder="Rua, Número e Bairro" class="w-full border p-4 rounded-2xl bg-slate-50 outline-none">
+        </div>
+
+        <footer class="text-center pb-20 mt-10 border-t pt-8 border-slate-100">
+            <div class="bg-slate-100 inline-flex items-center gap-2 px-4 py-2 rounded-full mb-2">
+                <i class="fab fa-whatsapp text-emerald-600"></i>
+                <span class="text-[11px] font-black text-slate-500 uppercase tracking-tighter">SUPORTE: 91 98603-0228</span>
+            </div>
+            <p class="text-[9px] text-slate-300 font-bold uppercase tracking-[0.2em]">Tecnologia e Gestão Gastronômica</p>
+        </footer>
+    </div>
+
+    <div id="bottom-bar" class="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t p-6 z-40 shadow-[0_-10px_30px_-5px_rgba(0,0,0,0.1)]">
+        <div class="max-w-lg mx-auto">
+            <div class="flex justify-between items-end mb-4">
+                <div>
+                    <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1">Total Geral</span>
+                    <span class="text-4xl font-black text-emerald-600">R$ <span id="total-val">0,00</span></span>
+                </div>
+                <div id="taxa-label" class="text-[10px] font-black text-emerald-700 bg-emerald-100 px-3 py-1.5 rounded-xl uppercase"></div>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="finishOrder()" class="flex-[3] bg-emerald-600 text-white py-5 rounded-2xl font-black shadow-lg shadow-emerald-200 active:scale-95 transition-all text-lg">PEDIR AGORA</button>
+                <button onclick="printOrder()" class="flex-1 bg-slate-900 text-white py-5 rounded-2xl font-bold flex items-center justify-center"><i class="fas fa-print"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <div id="print-area" class="hidden font-mono text-[10px] p-4 leading-tight">
+        <center><strong id="print-store-name">LOJA</strong><br>COMPROVANTE DE PEDIDO</center>
+        <div id="print-content" class="mt-4"></div>
+    </div>
+
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        const LOJA_ID = params.get('loja') || 'unidade_01';
+        
+        const KEYS = { prods: `db_prods_${LOJA_ID}`, conf: `db_conf_${LOJA_ID}`, orders: `db_orders_${LOJA_ID}` };
+
+        let products = JSON.parse(localStorage.getItem(KEYS.prods)) || [];
+        let config = JSON.parse(localStorage.getItem(KEYS.conf)) || { 
+            nome: "Ponto do Sabor", tel: "5591986030228", status: "ativo" 
+        };
+
+        let cart = {};
+        let currentTab = 'lanches';
+
+        function checkStatus() {
+            const screen = document.getElementById('block-screen');
+            if(config.status === "bloqueado") {
+                screen.classList.remove('hidden');
+                document.getElementById('bottom-bar').classList.add('hidden');
+            } else {
+                screen.classList.add('hidden');
+                document.getElementById('bottom-bar').classList.remove('hidden');
+            }
+        }
+
+        function lockSystem() {
+            if(confirm("Suspender aplicativo desta lanchonete?")) {
+                config.status = "bloqueado";
+                localStorage.setItem(KEYS.conf, JSON.stringify(config));
+                checkStatus();
+                toggleAdmin();
+            }
+        }
+
+        function unlockPrompt() {
+            const pass = prompt("Senha Master Suporte:");
+            if(pass === "admin99") {
+                config.status = "ativo";
+                localStorage.setItem(KEYS.conf, JSON.stringify(config));
+                alert("Sistema Ativado!");
+                location.reload();
+            } else { alert("Senha inválida!"); }
+        }
+
+        function getMonthlyOrderData() {
+            const now = new Date();
+            const monthId = `${now.getMonth() + 1}-${now.getFullYear()}`;
+            let data = JSON.parse(localStorage.getItem(KEYS.orders)) || { lastMonth: "", count: 0 };
+
+            if (data.lastMonth !== monthId) {
+                data = { lastMonth: monthId, count: 1 };
+            } else { data.count += 1; }
+
+            localStorage.setItem(KEYS.orders, JSON.stringify(data));
+            const meses = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+            return {
+                numero: String(data.count).padStart(3, '0'),
+                dataFull: `${now.getDate()} de ${meses[now.getMonth()]}`,
+                hora: now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+                mesRef: meses[now.getMonth()].toUpperCase()
+            };
+        }
+
+        function toggleAdmin() {
+            const panel = document.getElementById('admin-panel');
+            if(panel.classList.contains('hidden')) {
+                const pass = prompt("Senha:");
+                if(pass === "1234" || pass === "admin99") panel.classList.remove('hidden');
+            } else { panel.classList.add('hidden'); }
+        }
+
+        function logoutAdmin() {
+            config.nome = document.getElementById('loja-nome-input').value || config.nome;
+            config.tel = document.getElementById('loja-tel-input').value || config.tel;
+            localStorage.setItem(KEYS.conf, JSON.stringify(config));
+            location.reload();
+        }
+
+        function renderMenu() {
+            const list = document.getElementById('menu-list');
+            list.innerHTML = "";
+            products.filter(p => p.cat === currentTab).forEach((p, index) => {
+                const qty = cart[p.name] ? cart[p.name].qty : 0;
+                list.innerHTML += `
+                    <div class="card p-5 flex justify-between items-center bg-white ${qty > 0 ? 'border-emerald-400 ring-1 ring-emerald-100' : ''}">
+                        <div>
+                            <h4 class="font-bold text-slate-800 text-lg">${p.name}</h4>
+                            <p class="text-emerald-600 font-black italic">R$ ${p.price.toFixed(2)}</p>
+                            <button onclick="deleteProduct(${index})" class="text-[9px] font-black text-red-300 uppercase mt-2">Excluir</button>
+                        </div>
+                        <div class="flex items-center gap-4 bg-slate-50 p-2 rounded-2xl border border-slate-100">
+                            <button onclick="updateQty('${p.name}', ${p.price}, -1)" class="w-10 h-10 font-black text-slate-400 text-xl">-</button>
+                            <span class="font-black text-emerald-600 w-4 text-center text-lg">${qty}</span>
+                            <button onclick="updateQty('${p.name}', ${p.price}, 1)" class="w-10 h-10 font-black text-slate-400 text-xl">+</button>
+                        </div>
+                    </div>`;
+            });
+            updateUI();
+        }
+
+        function updateQty(name, price, change) {
+            if(!cart[name]) cart[name] = {qty: 0, price: price};
+            cart[name].qty += change;
+            if(cart[name].qty <= 0) delete cart[name];
+            renderMenu();
+        }
+
+        function changeTab(t) {
+            currentTab = t;
+            document.getElementById('tab-l').className = t === 'lanches' ? 'flex-1 pb-4 active-tab' : 'flex-1 pb-4 text-slate-400 font-bold';
+            document.getElementById('tab-b').className = t === 'bebidas' ? 'flex-1 pb-4 active-tab' : 'flex-1 pb-4 text-slate-400 font-bold';
+            renderMenu();
+        }
+
+        function updateUI() {
+            let sub = 0;
+            for(let k in cart) sub += (cart[k].qty * cart[k].price);
+            const isDel = document.getElementById('delivery-type').value === 'entrega';
+            const total = sub + (isDel ? 5.00 : 0);
+            document.getElementById('client-addr').style.display = isDel ? 'block' : 'none';
+            document.getElementById('taxa-label').innerText = isDel ? "+ ENTREGA R$ 5,00" : "RETIRADA GRÁTIS";
+            document.getElementById('total-val').innerText = total.toFixed(2).replace('.', ',');
+            const info = getMonthlyOrderData();
+            document.getElementById('display-date').innerText = info.dataFull;
+            // Corrigir contador visual
+            const dt = JSON.parse(localStorage.getItem(KEYS.orders));
+            if(dt) { dt.count--; localStorage.setItem(KEYS.orders, JSON.stringify(dt)); }
+        }
+
+        function finishOrder() {
+            const client = document.getElementById('client-name').value;
+            if(!client || Object.keys(cart).length === 0) return alert("Identifique-se e escolha os itens!");
+            const info = getMonthlyOrderData();
+            let msg = `*NOVO PEDIDO Nº ${info.numero}*%0A`;
+            msg += `📅 ${info.dataFull} | 👤 ${client}%0A----------------------------%0A`;
+            let sub = 0;
+            for(let k in cart) {
+                let v = cart[k].qty * cart[k].price;
+                sub += v;
+                msg += `• ${cart[k].qty}x ${k} = R$ ${v.toFixed(2)}%0A`;
+            }
+            const isDel = document.getElementById('delivery-type').value === 'entrega';
+            const total = sub + (isDel ? 5.00 : 0);
+            msg += `----------------------------%0A`;
+            if(isDel) msg += `📍 *END:* ${document.getElementById('client-addr').value}%0A`;
+            msg += `💰 *TOTAL: R$ ${total.toFixed(2)}*%0A💳 *PGTO:* ${document.getElementById('client-pay').value}%0A🚚 *MODO:* ${isDel ? 'DELIVERY' : 'RETIRADA'}`;
+            window.open(`https://wa.me/${config.tel}?text=${msg}`);
+        }
+
+        function saveProduct() {
+            const n = document.getElementById('p-name').value;
+            const p = parseFloat(document.getElementById('p-price').value);
+            const c = document.getElementById('p-cat').value;
+            if(n && p) {
+                products.push({name: n, price: p, cat: c});
+                localStorage.setItem(KEYS.prods, JSON.stringify(products));
+                renderMenu();
+                document.getElementById('p-name').value = "";
+                document.getElementById('p-price').value = "";
+            }
+        }
+
+        function deleteProduct(idx) {
+            if(confirm("Excluir item?")) {
+                products.splice(idx, 1);
+                localStorage.setItem(KEYS.prods, JSON.stringify(products));
+                renderMenu();
+            }
+        }
+
+        window.onload = () => {
+            checkStatus();
+            document.getElementById('main-title').innerText = config.nome;
+            document.getElementById('loja-nome-input').value = config.nome;
+            document.getElementById('loja-tel-input').value = config.tel;
+            renderMenu();
+        };
+    </script>
+</body>
+</html>
